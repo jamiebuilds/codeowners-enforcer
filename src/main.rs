@@ -22,11 +22,15 @@ fn codeowners_enforcer(
     // Find CODEOWNERS file
     let config_path = match codeowners::locate(&cwd) {
         Some(path) => path,
-        None => panic!(format!("No CODEOWNERS file found from {}", cwd.display())),
+        None => panic!("No CODEOWNERS file found from {}", cwd.display()),
     };
 
     // Parse CODEOWNERS file
-    let codeowners = codeowners::from_path(&config_path);
+    let codeowners = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        codeowners::from_path(&config_path)
+    })).map_err(|_| {
+        "CODEOWNERS file contains invalid patterns (e.g., invalid glob patterns or bracket syntax)"
+    })?;
 
     // Merge search+ignore patterns into one set to search.
     let mut override_builder = OverrideBuilder::new(&cwd);
